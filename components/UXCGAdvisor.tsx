@@ -62,6 +62,14 @@ const SUGGESTIONS = [
   'Our notifications feel spammy',
 ];
 
+const STAGES = [
+  { id: 1, label: 'Team', color: '#0071DA' },
+  { id: 2, label: 'Development', color: '#77A34B' },
+  { id: 3, label: 'Marketing', color: '#7D4BA3' },
+  { id: 4, label: 'Released', color: '#C5A800' },
+  { id: 5, label: 'Monitoring', color: '#C55C00' },
+] as const;
+
 const TYPING_DELAY_MS = 750;
 
 // ── Styles ─────────────────────────────────────────────────
@@ -393,6 +401,7 @@ export function UXCGAdvisor() {
   const [sendHovered, setSendHovered] = useState(false);
   const [newChatHovered, setNewChatHovered] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
+  const [activeStage, setActiveStage] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -430,14 +439,17 @@ export function UXCGAdvisor() {
       addMessage({ role: 'bot', isTyping: true });
 
       const results = await semanticSearch(query, typedVectors, typedDataset.questions, 5);
+      const stageFiltered = activeStage
+        ? results.filter(r => r.question.tags.includes(activeStage))
+        : results;
       await new Promise((r) => setTimeout(r, TYPING_DELAY_MS));
       removeTyping();
 
-      const resultQIds = results.map((r) => r.question.n);
+      const resultQIds = stageFiltered.map((r) => r.question.n);
       const cluster = findMatchingCluster(resultQIds);
 
       if (cluster) {
-        setPendingResults(results);
+        setPendingResults(stageFiltered);
         addMessage({
           role: 'bot',
           text: `I found matches related to ${cluster.label}. Which area are you focused on?`,
@@ -447,17 +459,17 @@ export function UXCGAdvisor() {
         setPendingResults(null);
         addMessage({
           role: 'bot',
-          text: results.length > 0
+          text: stageFiltered.length > 0
             ? "Here's what I found:"
             : "I couldn't find a strong match. Try rephrasing your challenge.",
-          results: results.length > 0 ? results : undefined,
+          results: stageFiltered.length > 0 ? stageFiltered : undefined,
         });
 
         // Show related questions as follow-up
-        if (results.length > 0) {
+        if (stageFiltered.length > 0) {
           const relatedIds = new Set<number>();
-          const resultQIds = new Set(results.map(r => r.question.n));
-          for (const r of results) {
+          const resultQIds = new Set(stageFiltered.map(r => r.question.n));
+          for (const r of stageFiltered) {
             for (const relId of r.question.r) {
               if (!resultQIds.has(relId)) relatedIds.add(relId);
             }
@@ -472,7 +484,7 @@ export function UXCGAdvisor() {
         }
       }
     },
-    [typedVectors, typedDataset.questions, addMessage, removeTyping],
+    [typedVectors, typedDataset.questions, addMessage, removeTyping, activeStage],
   );
 
   const handleChipClick = useCallback(
@@ -496,20 +508,24 @@ export function UXCGAdvisor() {
           .map((q) => ({ question: q!, score: 1 }));
       }
 
+      const stageFiltered = activeStage
+        ? filtered.filter(r => r.question.tags.includes(activeStage))
+        : filtered;
+
       setPendingResults(null);
       addMessage({
         role: 'bot',
-        text: filtered.length > 0
+        text: stageFiltered.length > 0
           ? 'Here are the most relevant cognitive biases:'
           : "I couldn't find a strong match. Try rephrasing your challenge.",
-        results: filtered.length > 0 ? filtered : undefined,
+        results: stageFiltered.length > 0 ? stageFiltered : undefined,
       });
 
       // Show related questions as follow-up
-      if (filtered.length > 0) {
+      if (stageFiltered.length > 0) {
         const relatedIds = new Set<number>();
-        const resultQIds = new Set(filtered.map(r => r.question.n));
-        for (const r of filtered) {
+        const resultQIds = new Set(stageFiltered.map(r => r.question.n));
+        for (const r of stageFiltered) {
           for (const relId of r.question.r) {
             if (!resultQIds.has(relId)) relatedIds.add(relId);
           }
@@ -523,7 +539,7 @@ export function UXCGAdvisor() {
         }
       }
     },
-    [pendingResults, typedDataset.questions, addMessage, removeTyping],
+    [pendingResults, typedDataset.questions, addMessage, removeTyping, activeStage],
   );
 
   const handleSubmit = useCallback(
@@ -549,6 +565,7 @@ export function UXCGAdvisor() {
     setMessages([]);
     setPendingResults(null);
     setInput('');
+    setActiveStage(null);
     msgCounter = 0;
     inputRef.current?.focus();
   }, []);
@@ -653,6 +670,57 @@ export function UXCGAdvisor() {
             + New chat
           </button>
         )}
+      </div>
+
+      {/* Stage filter */}
+      <div style={{
+        display: 'flex',
+        gap: '6px',
+        padding: '8px 20px',
+        borderBottom: `1px solid ${T.borderLight}`,
+        backgroundColor: T.surface,
+        overflowX: 'auto',
+        justifyContent: 'center',
+      }}>
+        <button
+          onClick={() => setActiveStage(null)}
+          style={{
+            padding: '4px 12px',
+            borderRadius: T.radiusPill,
+            border: `1px solid ${!activeStage ? T.accent : T.border}`,
+            backgroundColor: !activeStage ? T.accentSoft : 'transparent',
+            color: !activeStage ? T.accent : T.textMuted,
+            fontSize: '11px',
+            fontWeight: 600,
+            fontFamily: T.fontBody,
+            cursor: 'pointer',
+            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          All stages
+        </button>
+        {STAGES.map((stage) => (
+          <button
+            key={stage.id}
+            onClick={() => setActiveStage(activeStage === stage.id ? null : stage.id)}
+            style={{
+              padding: '4px 12px',
+              borderRadius: T.radiusPill,
+              border: `1px solid ${activeStage === stage.id ? stage.color : T.border}`,
+              backgroundColor: activeStage === stage.id ? stage.color + '18' : 'transparent',
+              color: activeStage === stage.id ? stage.color : T.textMuted,
+              fontSize: '11px',
+              fontWeight: 600,
+              fontFamily: T.fontBody,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {stage.label}
+          </button>
+        ))}
       </div>
 
       {/* ── Messages ── */}
