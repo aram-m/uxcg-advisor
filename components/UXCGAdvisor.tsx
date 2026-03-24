@@ -171,6 +171,42 @@ function BiasTag({ biasId, index }: { biasId: number; index: number }) {
   );
 }
 
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    const clean = text.replace(/\{\{\d+\}\}/g, '').replace(/^\.\s*/, '').trim();
+    navigator.clipboard.writeText(clean);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      title="Copy to clipboard"
+      style={{
+        flexShrink: 0,
+        width: 24,
+        height: 24,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: '6px',
+        border: 'none',
+        backgroundColor: copied ? '#F0FDFA' : 'transparent',
+        color: copied ? '#0F766E' : '#A8A29E',
+        cursor: 'pointer',
+        transition: 'all 0.15s ease',
+        fontSize: '12px',
+        marginTop: '2px',
+      }}
+    >
+      {copied ? '✓' : '⎘'}
+    </button>
+  );
+}
+
 const answersMap = answers as Record<string, string[]>;
 
 function renderAnswerText(text: string): React.ReactNode[] {
@@ -270,20 +306,23 @@ function ResultCard({ result, index }: { result: SearchResult; index: number }) 
       {questionAnswers.length > 0 && (
         <div style={{ marginBottom: '14px' }}>
           {(expanded ? questionAnswers : questionAnswers.slice(0, previewCount)).map((ans, i) => (
-            <p
-              key={i}
-              style={{
-                fontSize: '12.5px',
-                lineHeight: 1.65,
-                color: T.textSecondary,
-                margin: i === 0 ? 0 : '8px 0 0',
-                fontFamily: T.fontBody,
-                paddingLeft: '12px',
-                borderLeft: `2px solid ${T.borderLight}`,
-              }}
-            >
-              {renderAnswerText(expanded ? ans : (ans.length > 220 ? ans.substring(0, 220) + '...' : ans))}
-            </p>
+            <div key={i} style={{ display: 'flex', gap: '6px', alignItems: 'flex-start', margin: i === 0 ? 0 : '8px 0 0' }}>
+              <p
+                style={{
+                  flex: 1,
+                  fontSize: '12.5px',
+                  lineHeight: 1.65,
+                  color: T.textSecondary,
+                  margin: 0,
+                  fontFamily: T.fontBody,
+                  paddingLeft: '12px',
+                  borderLeft: `2px solid ${T.borderLight}`,
+                }}
+              >
+                {renderAnswerText(expanded ? ans : (ans.length > 220 ? ans.substring(0, 220) + '...' : ans))}
+              </p>
+              <CopyButton text={ans} />
+            </div>
           ))}
           {questionAnswers.length > previewCount && (
             <button
