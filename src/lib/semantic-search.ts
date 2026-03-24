@@ -1,16 +1,16 @@
-import { pipeline, type FeatureExtractionPipeline } from '@xenova/transformers';
+import { embed } from 'ai';
+import { transformersJS } from '@browser-ai/transformers-js';
 import type { Question, SearchResult, VectorEntry } from '../types/uxcg';
 
-let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
+const embeddingModel = transformersJS.embedding('Xenova/all-MiniLM-L6-v2', {
+  pooling: 'mean',
+  normalize: true,
+  dtype: 'fp32',
+});
 
-export function getExtractor(): Promise<FeatureExtractionPipeline> {
-  if (!extractorPromise) {
-    extractorPromise = pipeline(
-      'feature-extraction',
-      'Xenova/all-MiniLM-L6-v2'
-    ) as Promise<FeatureExtractionPipeline>;
-  }
-  return extractorPromise;
+export async function preloadModel(): Promise<void> {
+  // Warm up by running a throwaway embedding
+  await embed({ model: embeddingModel, value: 'warmup' });
 }
 
 function cosineSimilarity(a: number[], b: number[]): number {
@@ -27,12 +27,12 @@ export async function semanticSearch(
   query: string,
   vectors: VectorEntry[],
   questions: Question[],
-  topK = 5
+  topK = 5,
 ): Promise<SearchResult[]> {
-  const extractor = await getExtractor();
-  // With pooling: 'mean', output.data is a Float32Array of 384 dimensions
-  const output = await extractor(query, { pooling: 'mean', normalize: true });
-  const queryEmbedding = Array.from(output.data as Float32Array);
+  const { embedding: queryEmbedding } = await embed({
+    model: embeddingModel,
+    value: query,
+  });
 
   const scored = vectors.map((v) => ({
     questionId: v.questionId,
