@@ -255,7 +255,7 @@ function ResultCard({ result, index }: { result: SearchResult; index: number }) 
   const [linkHovered, setLinkHovered] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const questionAnswers = answersMap[String(question.n)] || [];
-  const previewCount = 2;
+  const previewCount = 1;
 
   return (
     <div
@@ -344,12 +344,6 @@ function ResultCard({ result, index }: { result: SearchResult; index: number }) 
           )}
         </div>
       )}
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginBottom: '14px' }}>
-        {question.b.map((biasId, i) => (
-          <BiasTag key={biasId} biasId={biasId} index={i} />
-        ))}
-      </div>
 
       <a
         href={`https://keepsimple.io/uxcg/${question.s}`}
