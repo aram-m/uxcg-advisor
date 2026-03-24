@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback, type CSSProperties } from 'react';
-import type { ChatMessage, Dataset, VectorEntry, SearchResult, Chip, Bias } from '@/types/uxcg';
+import type { ChatMessage, Dataset, VectorEntry, SearchResult, Chip, Bias, Question } from '@/types/uxcg';
 import { semanticSearch, preloadModel } from '@/lib/semantic-search';
 import { findMatchingCluster } from '@/lib/search-clusters';
 import dataset from '@/data/uxcg-dataset.json';
@@ -449,6 +449,24 @@ export function UXCGAdvisor() {
             : "I couldn't find a strong match. Try rephrasing your challenge.",
           results: results.length > 0 ? results : undefined,
         });
+
+        // Show related questions as follow-up
+        if (results.length > 0) {
+          const relatedIds = new Set<number>();
+          const resultQIds = new Set(results.map(r => r.question.n));
+          for (const r of results) {
+            for (const relId of r.question.r) {
+              if (!resultQIds.has(relId)) relatedIds.add(relId);
+            }
+          }
+          if (relatedIds.size > 0) {
+            const questionMap = new Map(typedDataset.questions.map(q => [q.n, q]));
+            const related = [...relatedIds].slice(0, 4).map(id => questionMap.get(id)).filter(Boolean) as Question[];
+            if (related.length > 0) {
+              addMessage({ role: 'bot', text: 'You might also want to explore:', relatedQuestions: related });
+            }
+          }
+        }
       }
     },
     [typedVectors, typedDataset.questions, addMessage, removeTyping],
@@ -483,6 +501,24 @@ export function UXCGAdvisor() {
           : "I couldn't find a strong match. Try rephrasing your challenge.",
         results: filtered.length > 0 ? filtered : undefined,
       });
+
+      // Show related questions as follow-up
+      if (filtered.length > 0) {
+        const relatedIds = new Set<number>();
+        const resultQIds = new Set(filtered.map(r => r.question.n));
+        for (const r of filtered) {
+          for (const relId of r.question.r) {
+            if (!resultQIds.has(relId)) relatedIds.add(relId);
+          }
+        }
+        if (relatedIds.size > 0) {
+          const questionMap = new Map(typedDataset.questions.map(q => [q.n, q]));
+          const related = [...relatedIds].slice(0, 4).map(id => questionMap.get(id)).filter(Boolean) as Question[];
+          if (related.length > 0) {
+            addMessage({ role: 'bot', text: 'You might also want to explore:', relatedQuestions: related });
+          }
+        }
+      }
     },
     [pendingResults, typedDataset.questions, addMessage, removeTyping],
   );
@@ -767,6 +803,31 @@ export function UXCGAdvisor() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '14px' }}>
                     {msg.results.map((result, i) => (
                       <ResultCard key={result.question.n} result={result} index={i} />
+                    ))}
+                  </div>
+                )}
+
+                {msg.relatedQuestions && !msg.isTyping && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '14px' }}>
+                    {msg.relatedQuestions.map((q) => (
+                      <button
+                        key={q.n}
+                        onClick={() => handleSearch(q.t)}
+                        style={{
+                          borderRadius: '100px',
+                          border: '1px solid #E8E6E1',
+                          backgroundColor: '#FFFFFF',
+                          color: '#78716C',
+                          padding: '7px 16px',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease',
+                        }}
+                      >
+                        {q.t.length > 45 ? q.t.substring(0, 45) + '...' : q.t}
+                      </button>
                     ))}
                   </div>
                 )}

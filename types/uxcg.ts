@@ -37,6 +37,7 @@ export interface ChatMessage {
   text?: string;
   results?: SearchResult[];
   chips?: Chip[];
+  relatedQuestions?: Question[];
   isTyping?: boolean;
 }
 
