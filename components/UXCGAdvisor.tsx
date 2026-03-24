@@ -165,6 +165,47 @@ function BiasTag({ biasId, index }: { biasId: number; index: number }) {
 
 const answersMap = answers as Record<string, string[]>;
 
+function renderAnswerText(text: string): React.ReactNode[] {
+  // Replace {{NUMBER}} with inline bias links
+  const parts = text.split(/(\{\{\d+\}\})/g);
+  return parts.map((part, i) => {
+    const match = part.match(/^\{\{(\d+)\}\}$/);
+    if (match) {
+      const biasId = parseInt(match[1], 10);
+      const bias = getBias(biasId);
+      if (bias) {
+        const color = T.tagColors[biasId % T.tagColors.length];
+        return (
+          <a
+            key={i}
+            href={`https://keepsimple.io/uxcore/${bias.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'inline',
+              borderRadius: T.radiusPill,
+              padding: '1px 7px',
+              fontSize: '11px',
+              fontWeight: 600,
+              fontFamily: T.fontBody,
+              backgroundColor: color.bg,
+              color: color.text,
+              textDecoration: 'none',
+              whiteSpace: 'nowrap',
+            }}
+            title={bias.title}
+          >
+            {bias.title}
+          </a>
+        );
+      }
+    }
+    // Clean up leading ". " artifacts
+    const cleaned = part.replace(/^\.\s*/, '');
+    return cleaned ? <span key={i}>{cleaned}</span> : null;
+  });
+}
+
 function ResultCard({ result, index }: { result: SearchResult; index: number }) {
   const { question } = result;
   const [linkHovered, setLinkHovered] = useState(false);
@@ -233,7 +274,7 @@ function ResultCard({ result, index }: { result: SearchResult; index: number }) 
                 borderLeft: `2px solid ${T.borderLight}`,
               }}
             >
-              {ans.length > 180 && !expanded ? ans.substring(0, 180) + '...' : ans}
+              {renderAnswerText(expanded ? ans : (ans.length > 220 ? ans.substring(0, 220) + '...' : ans))}
             </p>
           ))}
           {questionAnswers.length > previewCount && (
