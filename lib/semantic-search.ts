@@ -27,6 +27,7 @@ export async function semanticSearch(
   vectors: VectorEntry[],
   questions: Question[],
   topK = 5,
+  minScore = 0.25,
 ): Promise<SearchResult[]> {
   const { embedding: queryEmbedding } = await embed({
     model: embeddingModel,
@@ -39,7 +40,7 @@ export async function semanticSearch(
   }));
 
   scored.sort((a, b) => b.score - a.score);
-  const topResults = scored.slice(0, topK);
+  const topResults = scored.slice(0, topK).filter((r) => r.score >= minScore);
 
   const questionMap = new Map(questions.map((q) => [q.n, q]));
   return topResults
