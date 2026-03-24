@@ -255,7 +255,7 @@ function ResultCard({ result, index }: { result: SearchResult; index: number }) 
   const [linkHovered, setLinkHovered] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const questionAnswers = answersMap[String(question.n)] || [];
-  const previewCount = 1;
+  const previewCount = 3;
 
   return (
     <div
