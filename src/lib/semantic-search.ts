@@ -5,9 +5,10 @@ let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
 
 export function getExtractor(): Promise<FeatureExtractionPipeline> {
   if (!extractorPromise) {
-    extractorPromise = pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
-      dtype: 'fp32',
-    }) as Promise<FeatureExtractionPipeline>;
+    extractorPromise = pipeline(
+      'feature-extraction',
+      'Xenova/all-MiniLM-L6-v2'
+    ) as Promise<FeatureExtractionPipeline>;
   }
   return extractorPromise;
 }
