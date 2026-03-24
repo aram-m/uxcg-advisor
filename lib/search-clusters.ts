@@ -1,4 +1,4 @@
-import type { Cluster } from '../types/uxcg';
+import type { Cluster } from '@/types/uxcg';
 
 export const clusters: Cluster[] = [
   {

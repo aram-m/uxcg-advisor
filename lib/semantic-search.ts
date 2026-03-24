@@ -1,6 +1,6 @@
 import { embed } from 'ai';
 import { transformersJS } from '@browser-ai/transformers-js';
-import type { Question, SearchResult, VectorEntry } from '../types/uxcg';
+import type { Question, SearchResult, VectorEntry } from '@/types/uxcg';
 
 const embeddingModel = transformersJS.embedding('Xenova/all-MiniLM-L6-v2', {
   pooling: 'mean',
@@ -9,7 +9,6 @@ const embeddingModel = transformersJS.embedding('Xenova/all-MiniLM-L6-v2', {
 });
 
 export async function preloadModel(): Promise<void> {
-  // Warm up by running a throwaway embedding
   await embed({ model: embeddingModel, value: 'warmup' });
 }
 

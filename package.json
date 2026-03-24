@@ -1,28 +1,24 @@
 {
-  "name": "uxcoreguide",
-  "version": "1.0.0",
-  "main": "index.js",
+  "name": "uxcg-advisor",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "generate-embeddings": "tsx scripts/generate-embeddings.ts"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
   "dependencies": {
-    "@browser-ai/transformers-js": "^2.1.8",
-    "ai": "^6.0.137",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "next": "^15",
+    "react": "^19",
+    "react-dom": "^19",
+    "ai": "^6",
+    "@browser-ai/transformers-js": "^2"
   },
   "devDependencies": {
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.1",
-    "tailwindcss": "^4.2.2",
-    "tsx": "^4.21.0",
-    "typescript": "^6.0.2",
-    "vite": "^8.0.2"
+    "typescript": "^5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/node": "^22",
+    "tsx": "^4"
   }
 }

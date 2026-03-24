@@ -1,9 +1,12 @@
+'use client';
+
 import React, { useState, useRef, useEffect, useCallback, type CSSProperties } from 'react';
-import type { ChatMessage, Dataset, VectorEntry, SearchResult, Chip, Bias } from '../types/uxcg';
-import { semanticSearch, preloadModel } from '../lib/semantic-search';
-import { findMatchingCluster } from '../lib/search-clusters';
-import dataset from '../data/uxcg-dataset.json';
-import vectors from '../data/uxcg-vectors.json';
+import type { ChatMessage, Dataset, VectorEntry, SearchResult, Chip, Bias } from '@/types/uxcg';
+import { semanticSearch, preloadModel } from '@/lib/semantic-search';
+import { findMatchingCluster } from '@/lib/search-clusters';
+import dataset from '@/data/uxcg-dataset.json';
+import vectors from '@/data/uxcg-vectors.json';
+import answers from '@/data/uxcg-answers.json';
 
 // ── Design Tokens ──────────────────────────────────────────
 
@@ -160,9 +163,14 @@ function BiasTag({ biasId, index }: { biasId: number; index: number }) {
   );
 }
 
+const answersMap = answers as Record<string, string[]>;
+
 function ResultCard({ result, index }: { result: SearchResult; index: number }) {
   const { question } = result;
   const [linkHovered, setLinkHovered] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const questionAnswers = answersMap[String(question.n)] || [];
+  const previewCount = 2;
 
   return (
     <div
@@ -208,6 +216,46 @@ function ResultCard({ result, index }: { result: SearchResult; index: number }) 
           {question.t}
         </h3>
       </div>
+
+      {/* Answer snippets */}
+      {questionAnswers.length > 0 && (
+        <div style={{ marginBottom: '14px' }}>
+          {(expanded ? questionAnswers : questionAnswers.slice(0, previewCount)).map((ans, i) => (
+            <p
+              key={i}
+              style={{
+                fontSize: '12.5px',
+                lineHeight: 1.65,
+                color: T.textSecondary,
+                margin: i === 0 ? 0 : '8px 0 0',
+                fontFamily: T.fontBody,
+                paddingLeft: '12px',
+                borderLeft: `2px solid ${T.borderLight}`,
+              }}
+            >
+              {ans.length > 180 && !expanded ? ans.substring(0, 180) + '...' : ans}
+            </p>
+          ))}
+          {questionAnswers.length > previewCount && (
+            <button
+              onClick={() => setExpanded(!expanded)}
+              style={{
+                marginTop: '8px',
+                fontSize: '11px',
+                fontWeight: 600,
+                fontFamily: T.fontBody,
+                color: T.accent,
+                backgroundColor: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                padding: 0,
+              }}
+            >
+              {expanded ? 'Show less' : `+ ${questionAnswers.length - previewCount} more insights`}
+            </button>
+          )}
+        </div>
+      )}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginBottom: '14px' }}>
         {question.b.map((biasId, i) => (
