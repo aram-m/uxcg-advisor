@@ -392,6 +392,7 @@ export function UXCGAdvisor() {
   const [inputFocused, setInputFocused] = useState(false);
   const [sendHovered, setSendHovered] = useState(false);
   const [newChatHovered, setNewChatHovered] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -399,7 +400,9 @@ export function UXCGAdvisor() {
   const typedVectors = vectors as VectorEntry[];
 
   useEffect(() => {
-    preloadModel()
+    preloadModel((progress) => {
+      setDownloadProgress(Math.round(progress * 100));
+    })
       .then(() => setIsModelLoading(false))
       .catch((err) => {
         console.error('Model load failed:', err);
@@ -656,46 +659,33 @@ export function UXCGAdvisor() {
       <div ref={scrollRef} style={messagesStyle}>
         {/* Loading */}
         {isModelLoading && (
-          <div
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <div style={{ textAlign: 'center' }}>
-              <div
-                style={{
-                  width: 32,
-                  height: 32,
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ textAlign: 'center', width: '280px' }}>
+              <p style={{ fontSize: '15px', fontWeight: 500, color: T.text, margin: '0 0 14px', fontFamily: T.fontBody }}>
+                {downloadProgress !== null ? 'Downloading bias engine...' : 'Warming up...'}
+              </p>
+              {downloadProgress !== null ? (
+                <div style={{ width: '100%', height: '6px', backgroundColor: T.borderLight, borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{
+                    width: `${downloadProgress}%`,
+                    height: '100%',
+                    backgroundColor: T.accent,
+                    borderRadius: '3px',
+                    transition: 'width 0.3s ease',
+                  }} />
+                </div>
+              ) : (
+                <div style={{
+                  width: 32, height: 32,
                   border: `2.5px solid ${T.borderLight}`,
                   borderTopColor: T.accent,
                   borderRadius: '50%',
                   animation: 'uxcg-spin 0.8s linear infinite',
-                  margin: '0 auto 14px',
-                }}
-              />
-              <p
-                style={{
-                  fontSize: '15px',
-                  fontWeight: 500,
-                  color: T.text,
-                  margin: '0 0 6px',
-                  fontFamily: T.fontBody,
-                }}
-              >
-                Warming up the bias engine...
-              </p>
-              <p
-                style={{
-                  fontSize: '12px',
-                  color: T.textMuted,
-                  margin: 0,
-                  fontFamily: T.fontBody,
-                }}
-              >
-                Downloading model (~23 MB, cached after first load)
+                  margin: '0 auto',
+                }} />
+              )}
+              <p style={{ fontSize: '12px', color: T.textMuted, margin: '10px 0 0', fontFamily: T.fontBody }}>
+                {downloadProgress !== null ? `${downloadProgress}%` : '~23 MB, cached after first load'}
               </p>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { embed } from 'ai';
-import { transformersJS } from '@browser-ai/transformers-js';
+import { transformersJS, TransformersJSEmbeddingModel } from '@browser-ai/transformers-js';
 import type { Question, SearchResult, VectorEntry } from '@/types/uxcg';
 
 const embeddingModel = transformersJS.embedding('Xenova/all-MiniLM-L6-v2', {
@@ -8,7 +8,14 @@ const embeddingModel = transformersJS.embedding('Xenova/all-MiniLM-L6-v2', {
   dtype: 'fp32',
 });
 
-export async function preloadModel(): Promise<void> {
+export async function preloadModel(
+  onProgress?: (progress: number) => void,
+): Promise<void> {
+  const concreteModel = embeddingModel as TransformersJSEmbeddingModel;
+  const availability = await concreteModel.availability();
+  if (availability === 'downloadable' && onProgress) {
+    await concreteModel.createSessionWithProgress(onProgress);
+  }
   await embed({ model: embeddingModel, value: 'warmup' });
 }
 
